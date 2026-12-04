@@ -167,13 +167,13 @@
         <div class="meta">
           <div class="name">OpenBot</div>
           <div class="desc">Bot টিম — প্রতিটা bot-এর আলাদা computer, chat করে কাজ দেওয়া যায়।</div>
-          <span class="badge">Switch তৈরি · app link পরে</span>
+          <span class="badge">পুরোপুরি তৈরি · app সংযুক্ত</span>
         </div>
       </div>
       <div class="status"><span class="dot" id="dot-bot"></span><span id="st-bot">খুঁজছি…</span></div>
       <div class="actions">
         <button class="btn-switch" id="sw-bot">…</button>
-        <button class="btn-ghost" id="open-bot">Codespace খোলো</button>
+        <button class="btn-open" id="open-bot">App খোলো</button>
       </div>
     </section>
   </main>
@@ -189,10 +189,11 @@
 const API = 'https://api.github.com';
 const NOD_URL = 'https://friendly-cod-vpg5vj5v497v35q5-4311.app.github.dev/';
 const MANUS_URL = 'https://animated-giggle-qv9xq5xqwqv4h9rxr-7860.app.github.dev/';
+const BOT_URL = 'https://sturdy-potato-4g5x7pw5w5fq9j4-3001.app.github.dev/';
 const AGENTS = {
-  nod:   { repo: 'ratulriyan500-svg/nod',       cs: null },
-  manus: { repo: 'ratulriyan500-svg/OpenManus', cs: null },
-  bot:   { repo: 'ratulriyan500-svg/OpenBot',   cs: null }
+  nod:   { repo: 'ratulriyan500-svg/nod',       cs: null, ports: [4311] },
+  manus: { repo: 'ratulriyan500-svg/OpenManus', cs: null, ports: [7860] },
+  bot:   { repo: 'ratulriyan500-svg/OpenBot',   cs: null, ports: [3001, 3010] }
 };
 let token = localStorage.getItem('agent_switch_token') || '';
 let busy = false;
@@ -243,6 +244,17 @@ async function load(){
     render();
   }catch(e){ toast('Status আনতে পারিনি — net check করে আবার চেষ্টা করো'); }
 }
+async function ensurePublic(key){
+  const a = AGENTS[key]; if(!a.cs || !a.ports) return;
+  for(const port of a.ports){
+    try{
+      await fetch(API + '/user/codespaces/' + a.cs.name + '/ports/' + port + '/visibility', {
+        method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility: 'public' })
+      });
+    }catch(e){ /* port may not be forwarded yet — retried on schedule */ }
+  }
+}
 async function toggle(key){
   const a = AGENTS[key]; if(!a.cs || busy) return;
   const [kind] = stateText(a.cs);
@@ -261,6 +273,7 @@ async function toggle(key){
       busy = false; render(); return;
     }
     toast(kind==='on' ? 'বন্ধ হচ্ছে — ১ মিনিটের মধ্যে ঘুমিয়ে যাবে' : 'চালু হচ্ছে — জাগতে ১–৩ মিনিট লাগতে পারে', 4200);
+    if(kind!=='on'){ setTimeout(()=>ensurePublic(key), 30000); setTimeout(()=>ensurePublic(key), 90000); setTimeout(()=>ensurePublic(key), 180000); }
     setTimeout(load, 4000); setTimeout(load, 20000); setTimeout(load, 45000);
   }catch(e){ toast('হয়নি — আবার চেষ্টা করো'); }
   busy = false; setTimeout(render, 600);
@@ -279,12 +292,9 @@ $('refreshBtn').onclick = () => { load(); toast('Status আবার দেখ�
 $('sw-nod').onclick = () => toggle('nod');
 $('sw-manus').onclick = () => toggle('manus');
 $('sw-bot').onclick = () => toggle('bot');
-$('open-nod').onclick = () => window.open(NOD_URL, '_blank');
-$('open-manus').onclick = () => window.open(MANUS_URL, '_blank');
-$('open-bot').onclick = () => {
-  const cs = AGENTS.bot.cs;
-  if(cs && cs.web_url) window.open(cs.web_url, '_blank'); else toast('আগে OpenBot ON করো');
-};
+$('open-nod').onclick = () => { ensurePublic('nod'); window.open(NOD_URL, '_blank'); };
+$('open-manus').onclick = () => { ensurePublic('manus'); window.open(MANUS_URL, '_blank'); };
+$('open-bot').onclick = () => { ensurePublic('bot'); window.open(BOT_URL, '_blank'); };
 
 if(token){ showBoard(); load(); } else { showGate(); }
 setInterval(()=>{ if(token && !document.hidden) load(); }, 30000);
