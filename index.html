@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060A08">
+<title>Agent Control — Ratul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060A08; --surface:#0F1F16; --surface2:#122619;
+    --lime:#A7F432; --lime-dim:rgba(167,244,50,.14);
+    --cream:#EAF3E7; --teal:#3B8F7B;
+    --text:#EAF3E7; --muted:rgba(234,243,231,.55);
+    --danger:#ff6b5e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg)}
+  body{
+    font-family:'Inter',system-ui,sans-serif;color:var(--text);
+    min-height:100vh;overflow-x:hidden;position:relative;
+    padding:28px 18px 40px;
+  }
+  /* ambient aurora — pure CSS, GPU transforms only, feather-light */
+  .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;will-change:transform}
+  .aurora i:nth-child(1){width:340px;height:340px;background:radial-gradient(circle,rgba(167,244,50,.35),transparent 65%);top:-120px;right:-80px;animation:drift1 16s ease-in-out infinite alternate}
+  .aurora i:nth-child(2){width:300px;height:300px;background:radial-gradient(circle,rgba(59,143,123,.4),transparent 65%);bottom:-100px;left:-90px;animation:drift2 20s ease-in-out infinite alternate}
+  .aurora i:nth-child(3){width:180px;height:180px;background:radial-gradient(circle,rgba(167,244,50,.18),transparent 65%);top:45%;left:60%;animation:drift1 24s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(-40px,50px) scale(1.15)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,-40px) scale(1.1)}}
+  .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto}
+  header{margin-bottom:8px;animation:rise .6s ease both}
+  .kicker{font-family:'Space Grotesk';font-size:11px;letter-spacing:.35em;color:var(--lime);text-transform:uppercase}
+  h1{font-family:'Space Grotesk';font-weight:700;font-size:42px;line-height:1.02;letter-spacing:-.01em;margin:8px 0 6px}
+  h1 span{color:var(--lime);text-shadow:0 0 26px rgba(167,244,50,.45)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.5}
+  .quota{margin:18px 0 22px;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid rgba(167,244,50,.18);border-radius:14px;padding:12px 14px;animation:rise .6s .08s ease both}
+  .quota b{font-family:'Space Grotesk';color:var(--lime);font-size:18px}
+  .quota p{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .card{
+    background:linear-gradient(160deg,var(--surface2),var(--surface));
+    border:1px solid rgba(234,243,231,.08);border-radius:22px;
+    padding:20px;margin-bottom:16px;position:relative;overflow:hidden;
+    animation:rise .6s ease both;
+  }
+  .card:nth-of-type(2){animation-delay:.14s}.card:nth-of-type(3){animation-delay:.22s}.card:nth-of-type(4){animation-delay:.3s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,rgba(167,244,50,.5),transparent)}
+  .row{display:flex;align-items:center;gap:14px}
+  .icon{width:52px;height:52px;flex:0 0 52px;border-radius:16px;background:var(--lime-dim);border:1px solid rgba(167,244,50,.25);display:flex;align-items:center;justify-content:center}
+  .icon svg{width:27px;height:27px;stroke:var(--lime);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .meta{flex:1;min-width:0}
+  .name{font-family:'Space Grotesk';font-weight:700;font-size:21px;letter-spacing:.01em}
+  .desc{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .badge{display:inline-block;margin-top:7px;font-size:10.5px;font-weight:600;letter-spacing:.06em;padding:3px 9px;border-radius:99px;background:rgba(59,143,123,.18);color:#9fd8c8;border:1px solid rgba(59,143,123,.35)}
+  .badge.soon{background:rgba(234,243,231,.07);color:var(--muted);border-color:rgba(234,243,231,.15)}
+  .status{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:13px;font-weight:600}
+  .dot{width:10px;height:10px;border-radius:50%;background:#5a6b5e;flex:0 0 10px}
+  .dot.on{background:var(--lime);box-shadow:0 0 12px var(--lime);animation:pulse 1.8s ease-in-out infinite}
+  .dot.busy{background:#ffc44d;box-shadow:0 0 10px rgba(255,196,77,.7);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+  .status small{color:var(--muted);font-weight:400}
+  .actions{display:flex;gap:10px;margin-top:14px}
+  button{font-family:'Inter';cursor:pointer;border:none;border-radius:14px;font-weight:600;transition:transform .12s ease,opacity .2s}
+  button:active{transform:scale(.96)}
+  button:disabled{opacity:.45;cursor:default}
+  .btn-switch{flex:1;padding:14px;font-size:15px;background:var(--cream);color:#0B120C;box-shadow:0 6px 22px rgba(234,243,231,.12)}
+  .btn-switch.off{background:transparent;color:var(--cream);border:1px solid rgba(234,243,231,.35);box-shadow:none}
+  .btn-open{flex:1;padding:14px;font-size:15px;background:var(--lime);color:#0B120C;box-shadow:0 6px 24px rgba(167,244,50,.28)}
+  .btn-ghost{flex:1;padding:14px;font-size:15px;background:transparent;color:var(--muted);border:1px solid rgba(234,243,231,.18)}
+  /* token gate */
+  #gate{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid rgba(167,244,50,.25);border-radius:22px;padding:22px;animation:rise .6s ease both}
+  #gate h2{font-family:'Space Grotesk';font-size:22px;margin-bottom:8px}
+  #gate p,#gate li{font-size:13.5px;color:var(--muted);line-height:1.6}
+  #gate ol{margin:10px 0 14px 18px}
+  #gate a{color:var(--lime);font-weight:600}
+  #gate input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(234,243,231,.2);background:#081009;color:var(--text);font-size:14px;margin:6px 0 12px;outline:none}
+  #gate input:focus{border-color:var(--lime)}
+  .save{width:100%;padding:14px;font-size:15px;background:var(--lime);color:#0B120C;border-radius:14px;box-shadow:0 6px 24px rgba(167,244,50,.28)}
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;animation:rise .6s .35s ease both}
+  footer button{background:none;color:var(--muted);text-decoration:underline;font-size:12px;padding:4px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--cream);color:#0B120C;font-size:13.5px;font-weight:600;padding:12px 18px;border-radius:14px;z-index:9;transition:transform .35s ease;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #toast.show{transform:translate(-50%,0)}
+  .hidden{display:none!important}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(11,18,12,.3);border-top-color:#0B120C;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header>
+    <div class="kicker">Ratul &middot; Agent Control</div>
+    <h1>AGENT<br><span>SWITCH</span> BOARD</h1>
+    <p class="sub">তিনটা agent, একটা board। যেটা দরকার সেটা ON করো, বাকিগুলো ঘুমিয়ে থাকুক — quota বাঁচবে, কাজও হবে।</p>
+  </header>
+
+  <div class="quota">
+    <b id="runCount">–/2</b>
+    <p>একসাথে সর্বোচ্চ <b style="font-size:12.5px">২টা</b> agent চলতে পারে (GitHub Free-এর নিয়ম)। ২টা চললে তৃতীয়টা চালু করার আগে একটা বন্ধ করতে হবে।</p>
+  </div>
+
+  <!-- TOKEN GATE -->
+  <section id="gate" class="hidden">
+    <h2>প্রথমে একবারের সংযোগ</h2>
+    <p>Switch চাপলে GitHub-কে প্রমাণ দিতে হয় কাজটা তুমিই করছ। তার জন্য একটা ছোট token লাগবে — একবারই:</p>
+    <ol>
+      <li>নিচের link-এ যাও (GitHub login থাকলেই হবে): <a href="https://github.com/settings/tokens/new?scopes=codespace&description=Agent%20Switch%20Board" target="_blank" rel="noopener">Token বানাও</a></li>
+      <li>Page-এর একদম নিচে সবুজ <b>Generate token</b> button চাপো — আর কিছু বদলানোর দরকার নেই</li>
+      <li>যে লম্বা code-টা দেখাবে, copy করে নিচে বসিয়ে Save করো</li>
+    </ol>
+    <p>Token-টা শুধু এই ফোনের browser-এই থাকে — কোথাও পাঠানো হয় না, Muse-ও দেখে না।</p>
+    <input id="tokenInput" type="password" placeholder="এখানে token বসাও (ghp_...)" autocomplete="off">
+    <button class="save" id="saveToken">Save &amp; Connect</button>
+  </section>
+
+  <!-- AGENT CARDS -->
+  <main id="board" class="hidden">
+    <!-- NOD -->
+    <section class="card" id="card-nod">
+      <div class="row">
+        <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg></div>
+        <div class="meta">
+          <div class="name">NOD</div>
+          <div class="desc">n8n-এর personal agent — নিজের browser দিয়ে website-এ মানুষের মতো কাজ করে (post, like, comment)।</div>
+          <span class="badge">পুরোপুরি তৈরি</span>
+        </div>
+      </div>
+      <div class="status"><span class="dot" id="dot-nod"></span><span id="st-nod">খুঁজছি…</span></div>
+      <div class="actions">
+        <button class="btn-switch" id="sw-nod">…</button>
+        <button class="btn-open" id="open-nod">Open Nod</button>
+      </div>
+    </section>
+
+    <!-- OPENMANUS -->
+    <section class="card" id="card-manus">
+      <div class="row">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg></div>
+        <div class="meta">
+          <div class="name">OpenManus</div>
+          <div class="desc">শক্তিশালী কাজের agent — research, লেখা, কোড আর লম্বা কাজ ধাপে ধাপে করে।</div>
+          <span class="badge">Switch তৈরি · chat page পরে</span>
+        </div>
+      </div>
+      <div class="status"><span class="dot" id="dot-manus"></span><span id="st-manus">খুঁজছি…</span></div>
+      <div class="actions">
+        <button class="btn-switch" id="sw-manus">…</button>
+        <button class="btn-ghost" id="open-manus">Codespace খোলো</button>
+      </div>
+    </section>
+
+    <!-- OPENBOT -->
+    <section class="card" id="card-bot">
+      <div class="row">
+        <div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8.5 13.5h.01M15.5 13.5h.01"/></svg></div>
+        <div class="meta">
+          <div class="name">OpenBot</div>
+          <div class="desc">Bot টিম — প্রতিটা bot-এর আলাদা computer, chat করে কাজ দেওয়া যায়।</div>
+          <span class="badge soon">Setup চলছে — পরে integrate হবে</span>
+        </div>
+      </div>
+      <div class="status"><span class="dot" id="dot-bot"></span><span id="st-bot">Setup শেষ হলে switch চালু হবে</span></div>
+      <div class="actions">
+        <button class="btn-ghost" id="sw-bot" disabled>শীঘ্রই আসছে</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Token শুধু এই device-এ থাকে · চাইলে যেকোনো সময় GitHub থেকে বাতিল করা যায়<br>
+    <button id="refreshBtn">↻ Status আবার দেখো</button> &nbsp;·&nbsp; <button id="forgetBtn">Token মুছে ফেলো</button>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+const API = 'https://api.github.com';
+const NOD_URL = 'https://friendly-cod-vpg5vj5v497v35q5-4311.app.github.dev/';
+const AGENTS = {
+  nod:   { repo: 'ratulriyan500-svg/nod',       cs: null },
+  manus: { repo: 'ratulriyan500-svg/OpenManus', cs: null }
+};
+let token = localStorage.getItem('agent_switch_token') || '';
+let busy = false;
+
+const $ = id => document.getElementById(id);
+function toast(msg, ms=3400){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), ms);
+}
+function headers(){
+  return { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+}
+function stateText(cs){
+  if(!cs) return ['notfound','পাওয়া যায়নি'];
+  switch(cs.state){
+    case 'Available': return ['on','চলছে'];
+    case 'Shutdown': return ['off','ঘুমিয়ে আছে'];
+    case 'Starting': case 'Provisioning': return ['busy','চালু হচ্ছে…'];
+    case 'ShuttingDown': return ['busy','বন্ধ হচ্ছে…'];
+    default: return ['busy', cs.state];
+  }
+}
+function runningCount(){
+  return Object.values(AGENTS).filter(a => a.cs && (a.cs.state==='Available'||a.cs.state==='Starting'||a.cs.state==='Provisioning')).length;
+}
+function render(){
+  $('runCount').textContent = runningCount() + '/2';
+  for(const key of Object.keys(AGENTS)){
+    const a = AGENTS[key], [kind, label] = stateText(a.cs);
+    const dot = $('dot-'+key), st = $('st-'+key), sw = $('sw-'+key);
+    dot.className = 'dot' + (kind==='on' ? ' on' : kind==='busy' ? ' busy' : '');
+    st.innerHTML = a.cs ? label + ' <small>· ' + a.cs.display_name + '</small>' : 'Codespace পাওয়া যায়নি';
+    if(kind==='on'){ sw.textContent='OFF করো'; sw.className='btn-switch off'; sw.disabled=busy; }
+    else if(kind==='off'){ sw.textContent='ON করো'; sw.className='btn-switch'; sw.disabled=busy; }
+    else { sw.textContent='অপেক্ষা করো…'; sw.disabled=true; }
+  }
+}
+async function load(){
+  if(!token) return;
+  try{
+    const r = await fetch(API + '/user/codespaces?per_page=100', { headers: headers() });
+    if(r.status===401){ toast('Token কাজ করছে না — আবার বসাতে হবে'); localStorage.removeItem('agent_switch_token'); token=''; showGate(); return; }
+    const data = await r.json();
+    const list = data.codespaces || [];
+    for(const key of Object.keys(AGENTS)){
+      AGENTS[key].cs = list.find(c => c.repository && c.repository.full_name === AGENTS[key].repo) || null;
+    }
+    render();
+  }catch(e){ toast('Status আনতে পারিনি — net check করে আবার চেষ্টা করো'); }
+}
+async function toggle(key){
+  const a = AGENTS[key]; if(!a.cs || busy) return;
+  const [kind] = stateText(a.cs);
+  if(kind==='off' && runningCount() >= 2){
+    toast('ইতিমধ্যে ২টা চলছে! আগে একটা OFF করো, তারপর এটা চালু হবে।', 4200); return;
+  }
+  busy = true; render();
+  const sw = $('sw-'+key); sw.innerHTML = '<span class="spin"></span>কাজ চলছে…';
+  try{
+    const action = kind==='on' ? 'stop' : 'start';
+    const r = await fetch(API + '/user/codespaces/' + a.cs.name + '/' + action, { method:'POST', headers: headers() });
+    if(!r.ok) throw new Error(r.status);
+    toast(kind==='on' ? 'বন্ধ হচ্ছে — ১ মিনিটের মধ্যে ঘুমিয়ে যাবে' : 'চালু হচ্ছে — জাগতে ১–৩ মিনিট লাগতে পারে', 4200);
+    setTimeout(load, 4000); setTimeout(load, 20000); setTimeout(load, 45000);
+  }catch(e){ toast('হয়নি — আবার চেষ্টা করো'); }
+  busy = false; setTimeout(render, 600);
+}
+function showGate(){ $('gate').classList.remove('hidden'); $('board').classList.add('hidden'); }
+function showBoard(){ $('gate').classList.add('hidden'); $('board').classList.remove('hidden'); }
+
+$('saveToken').onclick = () => {
+  const v = $('tokenInput').value.trim();
+  if(!v){ toast('আগে token-টা বসাও'); return; }
+  token = v; localStorage.setItem('agent_switch_token', v);
+  showBoard(); load(); toast('সংযোগ হয়ে গেছে ✅');
+};
+$('forgetBtn').onclick = () => { localStorage.removeItem('agent_switch_token'); token=''; showGate(); toast('Token মুছে ফেলা হয়েছে'); };
+$('refreshBtn').onclick = () => { load(); toast('Status আবার দেখছি…'); };
+$('sw-nod').onclick = () => toggle('nod');
+$('sw-manus').onclick = () => toggle('manus');
+$('open-nod').onclick = () => window.open(NOD_URL, '_blank');
+$('open-manus').onclick = () => {
+  const cs = AGENTS.manus.cs;
+  if(cs && cs.web_url) window.open(cs.web_url, '_blank'); else toast('আগে OpenManus ON করো');
+};
+
+if(token){ showBoard(); load(); } else { showGate(); }
+setInterval(()=>{ if(token && !document.hidden) load(); }, 30000);
+</script>
+</body>
+</html>
